@@ -459,10 +459,10 @@
       const container = sceneInner;
       const DIATOM_SRC = "assets/diatoms.png"; // your PNG
 
-      // --- Core diatoms: exactly 5 around main Fe, just below surface ---
+      // --- Core diatoms: exactly 5 around main Fe ---
       const coreCount = 5;
       const centerX = 52;  // Fe-3 left %
-      const centerY = 44;  // below surface (surface ~36%)
+      const centerY = 40;  // Centered on Fe (was 44)
       for (let i = 0; i < coreCount; i++) {
         const wrap = document.createElement("div");
         wrap.className = "diatom";
@@ -471,7 +471,9 @@
         img.alt = "Diatom";
         wrap.appendChild(img);
 
-        const radius = 5 + Math.random() * 4;
+        // Reduced radius to be visible on top of Fe ball at high zoom
+        // At scale 100, visible radius is < 0.6%
+        const radius = 0.1 + Math.random() * 0.3;
         const angle = (Math.PI * 2 * i) / coreCount + Math.random() * 0.5;
         const baseX = centerX + Math.cos(angle) * radius;
         const baseY = centerY + Math.sin(angle) * (radius * 0.5);
@@ -506,69 +508,42 @@
         bloomDiatoms.push(wrap);
       }
 
-      // --------- NUTRIENT BUBBLES: ALL FROM LEFT SIDE ----------
-      // CO2 from left side
-      const co2Count = 4;
-      for (let i = 0; i < co2Count; i++) {
-        const b = document.createElement("div");
-        b.className = "nutrient nutrient-co2";
-        b.textContent = "CO₂";
+      // --------- NUTRIENT BUBBLES: ABSORB FROM SURROUNDINGS (OFF-SCREEN IN ZOOM) ----------
+      // Spawn in a ring (radius ~1.5%) and move to center (radius < 0.2%)
+      // At 100x zoom, visible radius is ~0.6%. So they start outside and move inside.
 
-        const fromX = 4 + Math.random() * 6;                 // left side
-        const fromY = centerY - 12 + Math.random() * 24;      // around diatom depth
-        const toX = centerX - 4 + Math.random() * 4;
-        const toY = centerY - 4 + Math.random() * 8;
+      const createNutrient = (type, label, cls) => {
+        const b = document.createElement("div");
+        b.className = `nutrient ${cls}`;
+        b.textContent = label;
+
+        // Random angle
+        const angle = Math.random() * Math.PI * 2;
+
+        // Start radius (outside view at 100x, which is > 0.6%)
+        const rStart = 1.2 + Math.random() * 0.8;
+        // End radius (inside view/center)
+        const rEnd = Math.random() * 0.2;
+
+        const fromX = centerX + Math.cos(angle) * rStart;
+        const fromY = centerY + Math.sin(angle) * rStart;
+
+        const toX = centerX + Math.cos(angle) * rEnd;
+        const toY = centerY + Math.sin(angle) * rEnd;
 
         b.dataset.fromX = fromX;
         b.dataset.fromY = fromY;
         b.dataset.toX = toX;
         b.dataset.toY = toY;
-        b.dataset.type = "co2";
+        b.dataset.type = type;
         container.appendChild(b);
         nutrientBubbles.push(b);
-      }
+      };
 
-      // N from left side (slightly deeper)
-      const nCount = 3;
-      for (let i = 0; i < nCount; i++) {
-        const b = document.createElement("div");
-        b.className = "nutrient nutrient-n";
-        b.textContent = "N";
-
-        const fromX = 4 + Math.random() * 6;
-        const fromY = centerY - 4 + Math.random() * 12;
-        const toX = centerX - 2 + Math.random() * 4;
-        const toY = centerY - 2 + Math.random() * 6;
-
-        b.dataset.fromX = fromX;
-        b.dataset.fromY = fromY;
-        b.dataset.toX = toX;
-        b.dataset.toY = toY;
-        b.dataset.type = "n";
-        container.appendChild(b);
-        nutrientBubbles.push(b);
-      }
-
-      // P from left side (slightly shallower)
-      const pCount = 3;
-      for (let i = 0; i < pCount; i++) {
-        const b = document.createElement("div");
-        b.className = "nutrient nutrient-p";
-        b.textContent = "P";
-
-        const fromX = 4 + Math.random() * 6;
-        const fromY = centerY - 8 + Math.random() * 8;
-        const toX = centerX - 1 + Math.random() * 4;
-        const toY = centerY - 3 + Math.random() * 6;
-
-        b.dataset.fromX = fromX;
-        b.dataset.fromY = fromY;
-        b.dataset.toX = toX;
-        b.dataset.toY = toY;
-        b.dataset.type = "p";
-        container.appendChild(b);
-        nutrientBubbles.push(b);
-      }
+      // Create nutrients
+      for (let i = 0; i < 5; i++) createNutrient('co2', 'CO₂', 'nutrient-co2');
+      for (let i = 0; i < 4; i++) createNutrient('n', 'N', 'nutrient-n');
+      for (let i = 0; i < 4; i++) createNutrient('p', 'P', 'nutrient-p');
 
       // --- O2 bubbles moving out from diatom cluster towards RIGHT side ---
       const o2Count = 6;
@@ -577,13 +552,14 @@
         b.className = "o2-bubble";
         b.textContent = "O₂";
 
-        // start near center cluster
-        const fromX = centerX + (Math.random() - 0.5) * 3;
-        const fromY = centerY + (Math.random() - 0.5) * 3;
+        // start near center cluster (visible at high zoom)
+        const fromX = centerX + (Math.random() - 0.5) * 0.1;
+        const fromY = centerY + (Math.random() - 0.5) * 0.1;
 
         // move to right side, slightly up
-        const toX = centerX + 14 + Math.random() * 10;   // clearly to the right
-        const toY = centerY - 6 + Math.random() * 8;     // slight vertical variation
+        // Target ~1.5% distance (off screen)
+        const toX = centerX + 1.5 + Math.random() * 1.0;
+        const toY = centerY - 0.5 + Math.random() * 0.5;
 
         b.dataset.fromX = fromX;
         b.dataset.fromY = fromY;
@@ -623,16 +599,41 @@
 
       const progress = clamp(scrollTop / maxScroll, 0, 1);
 
-      // Define segments (same as before, but zoom is fixed)
+      // Define segments
       const tIntro   = segment(progress, 0.00, 0.18); // scene + boat fade in
       const tBoat    = segment(progress, 0.08, 0.40); // boat sailing
       const tFeDrop  = segment(progress, 0.20, 0.48); // Fe circles appear behind boat
-      const tMicro   = segment(progress, 0.50, 0.82); // micro scene: Fe dissolves, diatoms, nutrients
-      const tBloom   = segment(progress, 0.60, 1.00); // global bloom & Fe dissolved
 
-      // -------- Camera zoom: FIXED at scene 3 level for all scenes --------
-      const fixedZoomScale = 2.0;  // same zoom as the micro view
-      sceneInner.style.transform = `scale(${fixedZoomScale})`;
+      // Scene 3 specific segments
+      // Zoom transition: 0.42 - 0.50
+      // Scene 3 active: 0.50 - 0.80
+      // "Show procedure that diatoms absorb CO2, N, P to grow, and while growing O2 releasing"
+      // "Don't release O2 with absorbing" -> Absorb ends (0.62) before O2 starts (0.66)
+      const tAbsorb  = segment(progress, 0.50, 0.62); // Phase 1: Nutrients absorb
+      // Gap 0.62-0.66 to ensure separation
+      const tGrow    = segment(progress, 0.66, 0.85); // Phase 2: Grow (starts after absorb)
+      const tO2Release = segment(progress, 0.66, 0.85); // Phase 2: Release O2 (starts with grow)
+
+      const tBloom   = segment(progress, 0.85, 1.00); // global bloom & Fe dissolved (Scene 4)
+
+      // -------- Camera zoom: Dynamic (Zoom In for Scene 3, Out for Scene 4) --------
+      // Zoom in start: 0.42 -> 0.50. Hold -> 0.80. Zoom out -> 0.90.
+      const zoomInT = segment(progress, 0.42, 0.50);
+      const zoomOutT = segment(progress, 0.85, 0.95);
+
+      const baseScale = 1.0;
+      const maxScale = 50.0; // Totally zoom in (Visible diatoms)
+
+      // ramp up then ramp down
+      let currentScale = baseScale;
+      if (zoomOutT > 0) {
+        currentScale = lerp(maxScale, baseScale, easeInOutQuad(zoomOutT));
+      } else {
+        currentScale = lerp(baseScale, maxScale, easeInOutQuad(zoomInT));
+      }
+
+      sceneInner.style.transformOrigin = "52% 40%"; // Focus on main Fe
+      sceneInner.style.transform = `scale(${currentScale.toFixed(3)})`;
 
       // -------- Boat animation (using PNG) --------
       (function animateBoat() {
@@ -672,7 +673,12 @@
 
       // -------- Core diatoms: 5 around the main Fe while zoomed in --------
       (function animateCoreDiatoms() {
-        const e = easeInOutQuad(tMicro); // diatom growth around Fe
+        const e = easeInOutQuad(tGrow); // diatom growth around Fe during Phase 2
+
+        // Make diatoms visible earlier (during Absorb phase)
+        // Fade in between 0.50 and 0.52
+        const appearT = clamp((progress - 0.50) / 0.02, 0, 1);
+
         coreDiatoms.forEach((d, i) => {
           const baseX = parseFloat(d.dataset.baseX);
           const baseY = parseFloat(d.dataset.baseY);
@@ -682,8 +688,13 @@
           const driftX = Math.sin((progress * 6 + i) * Math.PI) * 0.5;
           const driftY = Math.cos((progress * 5 + i) * Math.PI) * 0.4;
 
-          const opacity = e;              // appear with micro segment
-          const scale = lerp(0.2, 1.2, e);
+          const opacity = appearT; // visible during absorb and grow
+
+          // Scale logic:
+          // At 0.50, scale should be small (0.2).
+          // As tGrow (0.60->0.80) progresses, scale goes 0.2 -> 1.2.
+          // Before tGrow (0.50->0.60), e is 0, so scale is 0.2. Perfect.
+          const scale = lerp(0.2, 0.8, e);
           const rot = baseRot + 40 * e;
 
           d.style.left = (baseX + driftX).toFixed(1) + "%";
@@ -696,9 +707,9 @@
 
       // -------- Bloom diatoms: large bloom near surface --------
       (function animateBloomDiatoms() {
-        const bloomStart = 0.45;
-        const localBloom = clamp((tBloom - bloomStart) / (1 - bloomStart), 0, 1);
-        const e = easeInOutQuad(localBloom);
+        const bloomStart = 0.85; // adjusted to new segment
+        // Map tBloom (0-1) to ease
+        const e = easeInOutQuad(tBloom);
 
         bloomDiatoms.forEach((d, i) => {
           const baseX = parseFloat(d.dataset.baseX);
@@ -724,16 +735,40 @@
 
       // -------- Nutrients: ALL from left into diatoms --------
       (function animateNutrients() {
-        const travel = easeInOutQuad(tMicro);
+        const travel = easeInOutQuad(tAbsorb);
+        const maxOffset = 0.25;
+        // Scale travel to cover the offset range so we go from 0 to 1 fully
+        const globalT = travel * (1 + maxOffset);
+
         nutrientBubbles.forEach((b, i) => {
           const fromX = parseFloat(b.dataset.fromX);
           const fromY = parseFloat(b.dataset.fromY);
           const toX = parseFloat(b.dataset.toX);
           const toY = parseFloat(b.dataset.toY);
 
-          const offset = (i / nutrientBubbles.length) * 0.25;
-          let t = clamp(travel + offset, 0, 1);
-          const opacity = Math.sin(Math.PI * t); // 0 -> 1 -> 0
+          // Visibility fix: only show if tAbsorb > 0
+          // Double check to ensure they are hidden in Scene 1 & 2 (progress < 0.45)
+          if (tAbsorb <= 0.001 || progress < 0.48) {
+             b.style.opacity = 0;
+             return;
+          }
+
+          const offset = (i / nutrientBubbles.length) * maxOffset;
+          // Logic: t starts at 0 when globalT == offset.
+          let t = clamp(globalT - offset, 0, 1);
+
+          // Fade out as they reach destination (absorbed)
+          // Make them stay visible longer during travel to clearly show the process
+          // Fade in quickly (0-0.1), stay fully visible (0.1-0.8), fade out (0.8-1.0)
+          let opacity = 0;
+          if (t < 0.1) {
+            opacity = t / 0.1;
+          } else if (t > 0.8) {
+            opacity = (1 - t) / 0.2;
+          } else {
+            opacity = 1;
+          }
+
           const scale = lerp(0.5, 1.1, t);
 
           const x = lerp(fromX, toX, t);
@@ -749,8 +784,9 @@
 
       // -------- Oxygen: O2 bubbles from center to RIGHT --------
       (function animateO2() {
-        const local = clamp((tMicro - 0.3) / 0.7, 0, 1);
-        const travel = easeInOutQuad(local);
+        const travel = easeInOutQuad(tO2Release);
+        const maxOffset = 0.2;
+        const globalT = travel * (1 + maxOffset);
 
         o2Bubbles.forEach((b, i) => {
           const fromX = parseFloat(b.dataset.fromX);
@@ -758,8 +794,16 @@
           const toX = parseFloat(b.dataset.toX);
           const toY = parseFloat(b.dataset.toY);
 
-          const offset = (i / o2Bubbles.length) * 0.2;
-          let t = clamp(travel + offset, 0, 1);
+           // Visibility fix: only show if tO2Release > 0
+           // Ensure hidden before release phase
+          if (tO2Release <= 0.001 || progress < 0.64) {
+             b.style.opacity = 0;
+             return;
+          }
+
+          const offset = (i / o2Bubbles.length) * maxOffset;
+          let t = clamp(globalT - offset, 0, 1);
+
           const opacity = Math.sin(Math.PI * t); // appear then fade
           const scale = lerp(0.6, 1.2, t);
 
